@@ -1,6 +1,11 @@
 import os
+import socket
+import threading
+import time
+
 import requests
 import streamlit as st
+import uvicorn
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -8,23 +13,60 @@ load_dotenv()
 st.set_page_config(page_title="Movie Recommender", page_icon="🎬", layout="wide")
 
 
+@st.cache_resource
+def start_local_api() -> str:
+    """Start one loopback FastAPI server for all Streamlit sessions."""
+    listener = socket.socket()
+    try:
+        listener.bind(("127.0.0.1", 0))
+        port = listener.getsockname()[1]
+        config = uvicorn.Config("main:app", access_log=False, log_level="warning")
+        server = uvicorn.Server(config)
+        worker = threading.Thread(
+            target=server.run, kwargs={"sockets": [listener]}, daemon=True
+        )
+        worker.start()
+
+        deadline = time.monotonic() + 30
+        while worker.is_alive() and time.monotonic() < deadline:
+            if server.started:
+                return f"http://127.0.0.1:{port}"
+            time.sleep(0.1)
+
+        server.should_exit = True
+        raise RuntimeError("The movie API did not start.")
+    except Exception:
+        listener.close()
+        raise
+
+
 def get_api_base() -> str:
     env_api = os.getenv("API_BASE", "").strip()
     if env_api:
         return env_api.rstrip("/")
     try:
-        secret_api = st.secrets.get("API_BASE", "")
-        if secret_api:
-            return str(secret_api).strip().rstrip("/")
-    except Exception:
-        pass
+        secret_api = str(st.secrets.get("API_BASE", "")).strip()
+        run_local_api = st.secrets.get("RUN_LOCAL_API", False) is True
+    except FileNotFoundError:
+        secret_api = ""
+        run_local_api = False
+    if secret_api:
+        return secret_api.rstrip("/")
+    if run_local_api:
+        if not os.getenv("TMDB_API_KEY", "").strip():
+            raise RuntimeError("The movie API is missing its server configuration.")
+        return start_local_api()
     return "http://127.0.0.1:8000"
 
 
 # =============================
 # CONFIG
 # =============================
-API_BASE = get_api_base()
+try:
+    API_BASE = get_api_base()
+except RuntimeError as exc:
+    st.error(str(exc))
+    st.stop()
 TMDB_IMG = "https://image.tmdb.org/t/p/w500"
 
 # =============================

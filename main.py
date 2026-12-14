@@ -134,7 +134,6 @@ async def tmdb_get(path: str, params: Dict[str, Any]) -> Dict[str, Any]:
     q["api_key"] = TMDB_API_KEY
     url = f"{TMDB_BASE}{path}"
 
-    last_err: Optional[Exception] = None
     retry_delays = (0.3, 0.7, 1.5)
 
     for attempt in range(len(retry_delays) + 1):
@@ -148,28 +147,27 @@ async def tmdb_get(path: str, params: Dict[str, Any]) -> Dict[str, Any]:
                     r = await client.get(url, params=q)
             break
         except httpx.TransportError as e:
-            last_err = e
             if attempt < len(retry_delays):
                 await asyncio.sleep(retry_delays[attempt])
                 continue
             raise HTTPException(
                 status_code=502,
-                detail=f"TMDB request error: {type(e).__name__} | {repr(e)}",
+                detail=f"TMDB request error: {type(e).__name__}",
             )
         except httpx.RequestError as e:
             raise HTTPException(
                 status_code=502,
-                detail=f"TMDB request error: {type(e).__name__} | {repr(e)}",
+                detail=f"TMDB request error: {type(e).__name__}",
             )
     else:
         raise HTTPException(
             status_code=502,
-            detail=f"TMDB request error: {type(last_err).__name__} | {repr(last_err)}",
+            detail="TMDB request failed.",
         )
 
     if r.status_code != 200:
         raise HTTPException(
-            status_code=502, detail=f"TMDB error {r.status_code}: {r.text}"
+            status_code=502, detail=f"TMDB error {r.status_code}."
         )
 
     return r.json()
