@@ -1,5 +1,7 @@
 # Movie Recommender
 
+**[Open the live Movie Recommender](https://darshan-movie-recommender.streamlit.app/)**
+
 Browse movies, search by title, and get recommendations for what to watch next. The Streamlit interface uses a FastAPI backend that combines live data from The Movie Database (TMDB) with a local content-based recommendation model.
 
 - Explore trending, popular, top-rated, upcoming, and now-playing movies.
@@ -11,6 +13,8 @@ Browse movies, search by title, and get recommendations for what to watch next. 
 Open the Streamlit app to browse, search, and get recommendations. Movie viewers can start searching right away. The FastAPI server makes TMDB requests using the app owner's key.
 
 ## How recommendations work
+
+[FastAPI documentation on Render](https://movie-recommender-vpft.onrender.com/docs)
 
 The FastAPI backend compares the selected movie’s TF-IDF vector with vectors from the local catalog and ranks nearby titles by cosine similarity. It looks up matching posters and movie data in TMDB. The genre feed queries TMDB separately and can return results even when the selected title is absent from the local catalog.
 
