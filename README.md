@@ -6,9 +6,13 @@ Browse movies, search by title, and get recommendations for what to watch next. 
 - Search by keyword and open a movie to see its poster, release date, genres, and overview.
 - Find similar titles by TF-IDF and cosine similarity, or discover popular movies in the selected movie’s first listed genre.
 
-## Run locally
+## Using the app
 
-Use Python 3.11. The project pins Python 3.11.9 for deployment. You’ll also need a TMDB API key and an internet connection for movie search, posters, and genre recommendations.
+Open the Streamlit app to browse, search, and get recommendations. Movie viewers can start searching right away. The FastAPI server makes TMDB requests using the app owner's key.
+
+## Run or host the app
+
+These steps are for project maintainers. Use Python 3.11. The project pins Python 3.11.9 for deployment.
 
 From the project directory, create a virtual environment and install the dependencies.
 
@@ -18,27 +22,22 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-Create a local `.env` file in the project root. Replace `your_tmdb_api_key_here` with your TMDB API key. `API_BASE` is optional for local use and defaults to the address below.
-
-```dotenv
-TMDB_API_KEY=your_tmdb_api_key_here
-API_BASE=http://127.0.0.1:8000
-```
-
-Start the API in the first terminal.
+For a local backend, keep the owner's `TMDB_API_KEY` in the private `.env` file in the project root. For a hosted backend, set it as a secret on the FastAPI service. Start the local API with:
 
 ```bash
 python -m uvicorn main:app --reload --port 8000
 ```
 
-In a second terminal, from the same directory, start Streamlit.
+In a second terminal, start the Streamlit frontend:
 
 ```bash
 source .venv/bin/activate
 python -m streamlit run app.py
 ```
 
-Open `http://localhost:8501` for the app. FastAPI’s interactive documentation is at `http://127.0.0.1:8000/docs`, and the health check is at `http://127.0.0.1:8000/health`.
+Open `http://localhost:8501` to use the app. Streamlit connects to `http://127.0.0.1:8000` by default. If the backend is already hosted, set `API_BASE` to its URL and run only Streamlit. The same setting can be supplied through Streamlit Secrets when hosting the frontend.
+
+The local API exposes interactive documentation at `http://127.0.0.1:8000/docs` and a health check at `http://127.0.0.1:8000/health`.
 
 ## How recommendations work
 
